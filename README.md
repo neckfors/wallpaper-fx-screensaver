@@ -69,7 +69,7 @@ sh mac/build.sh
 - The app is not verified by Apple, so macOS blocks the downloaded copy until you allow it
   in **System Settings → Privacy & Security**.
 - macOS may not let a screen saver read your desktop picture, and moving (aerial or dynamic) wallpapers
-  may not match. If the picture can't be read, you get a night sky instead.
+  may not match. If the picture can't be read or is one plain colour, you get a night sky instead.
 
 ## Add an effect
 

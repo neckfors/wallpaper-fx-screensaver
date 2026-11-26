@@ -4,6 +4,10 @@ on:
   push:
     paths: ['mac/**', 'effects/**', '.github/workflows/mac.yml']
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Release tag to attach the Mac download to (empty: only build)'
+        required: false
 
 permissions:
   contents: read
@@ -22,3 +26,18 @@ jobs:
           path: |
             bin/mac/WallpaperFX-mac.zip
             bin/mac/shots/*.png
+
+  publish:
+    needs: build
+    if: inputs.release != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: WallpaperFX-mac
+      - run: gh release upload "$TAG" WallpaperFX-mac.zip --repo "$GITHUB_REPOSITORY"
+        env:
+          TAG: ${{ inputs.release }}
+          GH_TOKEN: ${{ github.token }}

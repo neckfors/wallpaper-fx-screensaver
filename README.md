@@ -49,23 +49,24 @@ The result is `bin\WallpaperFX.scr`. The icon is drawn by `make-icon.ps1`.
 
 ## Mac
 
-The Mac version is in `mac/`. It has the same effects and settings. There is no ready-made download yet.
+The Mac version has the same effects and settings. It needs macOS 11 or newer, on Apple or Intel processors.
 
 **It has not been tried on a real Mac.** It is built and checked automatically on a GitHub Mac: every
 effect renders, and the screen saver file loads, draws and opens its options window.
 
-To build it, install Apple's command line tools (`xcode-select --install`), download this source, and run
-this in its folder:
+1. Download `WallpaperFX-mac.zip` from the [latest release](https://github.com/neckfors/wallpaper-fx-screensaver/releases/latest).
+2. Unzip it and double-click `WallpaperFX.saver` to install it.
+3. Pick **Wallpaper FX** in the screen saver settings. **Options** there chooses the effects, the seconds
+   per effect and random order.
+
+To build it yourself instead, install Apple's command line tools (`xcode-select --install`), download this
+source, and run this in its folder. The result is `bin/mac/WallpaperFX.saver`. The source is in `mac/`.
 
 ```sh
 sh mac/build.sh
 ```
 
-Double-click `bin/mac/WallpaperFX.saver` to install it, then pick **Wallpaper FX** in the screen saver
-settings. **Options** there chooses the effects, the seconds per effect and random order. It needs
-macOS 11 or newer, on Apple or Intel processors.
-
-- The app is not verified by Apple. A copy that was downloaded ready-built is blocked until you allow it
+- The app is not verified by Apple, so macOS blocks the downloaded copy until you allow it
   in **System Settings → Privacy & Security**.
 - macOS may not let a screen saver read your desktop picture, and moving (aerial or dynamic) wallpapers
   may not match. If the picture can't be read, you get a night sky instead.

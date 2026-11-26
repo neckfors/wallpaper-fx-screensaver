@@ -37,7 +37,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: WallpaperFX-mac
-      - run: gh release upload "$TAG" WallpaperFX-mac.zip --repo "$GITHUB_REPOSITORY"
+      - run: gh release upload "$TAG" WallpaperFX-mac.zip --repo "$GITHUB_REPOSITORY" --clobber
         env:
           TAG: ${{ inputs.release }}
           GH_TOKEN: ${{ github.token }}

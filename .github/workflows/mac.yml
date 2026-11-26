@@ -1,0 +1,24 @@
+name: Mac build
+
+on:
+  push:
+    paths: ['mac/**', 'effects/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh mac/build.sh
+      - run: sh mac/test.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WallpaperFX-mac
+          path: |
+            bin/mac/WallpaperFX-mac.zip
+            bin/mac/shots/*.png

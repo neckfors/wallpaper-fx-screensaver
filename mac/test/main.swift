@@ -96,9 +96,33 @@ window.contentView = saver
 saver.startAnimation()
 for _ in 0..<30 { saver.animateOneFrame() }
 saver.stopAnimation()
-if saver.subviews.isEmpty { fail("the screen saver did not start drawing") }
-if !saver.hasConfigureSheet || saver.configureSheet == nil { fail("no options window") }
-print("the .saver loads, draws and has an options window")
+guard let surface = saver.layer?.sublayers?.compactMap({ $0 as? CAOpenGLLayer }).first else {
+    fail("the screen saver did not start drawing")
+}
+// Draw one frame through the saver's own layer, into the off-screen buffer, starting from black.
+context.makeCurrentContext()
+glBindFramebufferEXT(GLenum(GL_FRAMEBUFFER_EXT), framebuffer)
+glViewport(0, 0, GLsizei(width), GLsizei(height))
+glClearColor(0, 0, 0, 1)
+glClear(GLbitfield(GL_COLOR_BUFFER_BIT))
+let current = CGLGetCurrentContext()!
+surface.draw(inCGLContext: current, pixelFormat: CGLGetPixelFormat(current)!, forLayerTime: 0, displayTime: nil)
+glFinish()
+var frame = [UInt8](repeating: 0, count: width * height * 4)
+glReadPixels(0, 0, GLsizei(width), GLsizei(height), GLenum(GL_RGBA), GLenum(GL_UNSIGNED_BYTE), &frame)
+let black = [UInt8](repeating: 0, count: width * height * 4)
+print("the saver's layer draws, brightness \(difference(frame, black))")
+if difference(frame, black) < 3 { fail("the saver's layer draws only black") }
 
+// macOS may ask for the options window more than once; its buttons must keep working.
+guard saver.hasConfigureSheet, let first = saver.configureSheet, let second = saver.configureSheet else { fail("no options window") }
+if first !== second { fail("the options window changes between requests") }
+func buttons(in view: NSView) -> [NSButton] {
+    return view.subviews.flatMap { ($0 as? NSButton).map { [$0] } ?? buttons(in: $0) }
+}
+let ok = buttons(in: first.contentView!).first { $0.title == "OK" }
+if ok?.target == nil { fail("the OK button does nothing") }
+first.contentView!.layoutSubtreeIfNeeded()
+print("the .saver loads, draws and has an options window of size \(first.frame.size)")
 let desktop = NSScreen.main.flatMap { NSWorkspace.shared.desktopImageURL(for: $0) }
 print("desktop picture on this machine: \(desktop?.path ?? "none") readable: \(desktop.flatMap { Wallpaper.read($0) } != nil)")

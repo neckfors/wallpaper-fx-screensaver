@@ -1,14 +1,12 @@
 import AppKit
 import ScreenSaver
-import OpenGL.GL
 
 @objc(WallpaperFXView)
 final class WallpaperFXView: ScreenSaverView {
-    private var glView: NSOpenGLView?
+    private var surface: EffectLayer?
     private var renderer: Renderer?
     private var playlist: Playlist?
     private var started = Date()
-    private var size = (width: 0, height: 0)
     private var sheet: SettingsSheet?
     private lazy var effects = Effect.load(from: Bundle(for: WallpaperFXView.self).resourceURL!.appendingPathComponent("effects"))
 
@@ -31,46 +29,51 @@ final class WallpaperFXView: ScreenSaverView {
 
     // Done on the first frame, when the view is in its window and the screen is known.
     private func setUp() {
-        let attributes: [NSOpenGLPixelFormatAttribute] = [
-            UInt32(NSOpenGLPFADoubleBuffer), UInt32(NSOpenGLPFAColorSize), 24, 0
-        ]
-        guard let format = NSOpenGLPixelFormat(attributes: attributes),
-              let view = NSOpenGLView(frame: bounds, pixelFormat: format) else { return }
-        view.wantsBestResolutionOpenGLSurface = true
-        view.autoresizingMask = [.width, .height]
-        addSubview(view)
-        guard let context = view.openGLContext else { return }
-        context.makeCurrentContext()
-        var interval: GLint = 1
-        context.setValues(&interval, for: .swapInterval)
-        let pixels = view.convertToBacking(view.bounds).size
-        size = (max(1, Int(pixels.width)), max(1, Int(pixels.height)))
-        renderer = Renderer(wallpaper: Wallpaper.load(for: window?.screen), width: size.width, height: size.height, effects: effects)
+        let surface = EffectLayer()
+        surface.frame = bounds
+        surface.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
+        surface.contentsScale = window?.backingScaleFactor ?? 1
+        let wallpaper = Wallpaper.load(for: window?.screen)
+        surface.drawFrame = { [weak self] width, height in
+            guard let self = self else { return }
+            // made here because it needs the layer's OpenGL context
+            if self.renderer == nil {
+                self.renderer = Renderer(wallpaper: wallpaper, width: width, height: height, effects: self.effects)
+            }
+            guard let playlist = self.playlist else { return }
+            self.renderer?.draw(width: width, height: height, playlist: playlist, time: Date().timeIntervalSince(self.started))
+        }
+        wantsLayer = true
+        layer?.addSublayer(surface)
         playlist = Settings.load().playlist(effects)
-        glView = view
+        self.surface = surface
         started = Date()
     }
 
     override func animateOneFrame() {
-        if glView == nil {
+        if surface == nil {
             if window == nil { return }
             setUp()
         }
-        guard let context = glView?.openGLContext, let renderer = renderer, let playlist = playlist else { return }
-        context.makeCurrentContext()
-        renderer.draw(width: size.width, height: size.height, playlist: playlist, time: Date().timeIntervalSince(started))
-        context.flushBuffer()
+        surface?.setNeedsDisplay()
     }
 
     override func startAnimation() {
         super.startAnimation()
-        playlist = renderer == nil ? nil : Settings.load().playlist(effects)
+        playlist = surface == nil ? nil : Settings.load().playlist(effects)
     }
 
     override var hasConfigureSheet: Bool { return true }
 
     override var configureSheet: NSWindow? {
-        sheet = SettingsSheet(effects: effects)
-        return sheet?.window
+        // One sheet for the life of the view: its buttons only work while this object exists,
+        // and macOS may ask for the window more than once.
+        if let sheet = sheet {
+            sheet.refresh()
+            return sheet.window
+        }
+        let made = SettingsSheet(effects: effects)
+        sheet = made
+        return made.window
     }
 }

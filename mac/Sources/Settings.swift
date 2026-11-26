@@ -43,6 +43,7 @@ final class SettingsSheet: NSObject {
     init(effects: [Effect]) {
         self.effects = effects
         super.init()
+        window.isReleasedWhenClosed = false
         var rows: [NSView] = [NSTextField(labelWithString: "Effects")]
         boxes = effects.map { effect in
             let box = NSButton(checkboxWithTitle: effect.name, target: nil, action: nil)
@@ -79,6 +80,16 @@ final class SettingsSheet: NSObject {
         stack.widthAnchor.constraint(greaterThanOrEqualToConstant: 340).isActive = true
         window.contentView = stack
         window.setContentSize(stack.fittingSize)
+    }
+
+    // Shows the saved choices again, dropping anything that was cancelled.
+    func refresh() {
+        settings = Settings.load()
+        for (effect, box) in zip(effects, boxes) {
+            box.state = settings.disabled.contains(effect.id) ? .off : .on
+        }
+        seconds.integerValue = settings.seconds
+        shuffle.state = settings.shuffle ? .on : .off
     }
 
     @objc private func support() {

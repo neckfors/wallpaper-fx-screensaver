@@ -5,10 +5,26 @@ enum Wallpaper {
     static func load(for screen: NSScreen?) -> CGImage {
         if let screen = screen ?? NSScreen.main,
            let url = NSWorkspace.shared.desktopImageURL(for: screen),
-           let image = read(url) {
+           let image = read(url), !isPlain(image) {
             return image
         }
         return fallback()
+    }
+
+    // A picture in one single colour gives the effects nothing to show. macOS can report such a
+    // picture (for example a black one), so it counts as no picture.
+    static func isPlain(_ image: CGImage) -> Bool {
+        let side = 16
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        pixels.withUnsafeMutableBytes { buffer in
+            let context = CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
+        return (0..<3).allSatisfy { channel in
+            let values = stride(from: channel, to: pixels.count, by: 4).map { Int(pixels[$0]) }
+            return values.max()! - values.min()! < 8
+        }
     }
 
     static func read(_ url: URL) -> CGImage? {

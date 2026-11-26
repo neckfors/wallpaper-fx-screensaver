@@ -1,7 +1,8 @@
 # <img src="docs/icon.png" width="40" alt=""> Wallpaper FX
 
-A Windows screensaver that takes **your current desktop wallpaper** and brings it to life.
+A screensaver for Windows (and [Mac](#mac)) that takes **your current desktop wallpaper** and brings it to life.
 Change your wallpaper and the screensaver uses the new one the next time it starts.
+Install, Settings, Good to know and Build below are about Windows.
 
 | Rain Pool | Tile Wave | Black Hole |
 |---|---|---|
@@ -46,9 +47,33 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 The result is `bin\WallpaperFX.scr`. The icon is drawn by `make-icon.ps1`.
 
+## Mac
+
+The Mac version is in `mac/`. It has the same effects and settings. There is no ready-made download yet.
+
+**It has not been tried on a real Mac.** It is built and checked automatically on a GitHub Mac: every
+effect renders, and the screen saver file loads, draws and opens its options window.
+
+To build it, install Apple's command line tools (`xcode-select --install`), download this source, and run
+this in its folder:
+
+```sh
+sh mac/build.sh
+```
+
+Double-click `bin/mac/WallpaperFX.saver` to install it, then pick **Wallpaper FX** in the screen saver
+settings. **Options** there chooses the effects, the seconds per effect and random order. It needs
+macOS 11 or newer, on Apple or Intel processors.
+
+- The app is not verified by Apple. A copy that was downloaded ready-built is blocked until you allow it
+  in **System Settings → Privacy & Security**.
+- macOS may not let a screen saver read your desktop picture, and moving (aerial or dynamic) wallpapers
+  may not match. If the picture can't be read, you get a night sky instead.
+
 ## Add an effect
 
-Each effect is one small GLSL file in `effects\`. Add a file, for example `04-my-effect.glsl`, and build again.
+Each effect is one small GLSL file in `effects\`, used by both Windows and Mac.
+Add a file, for example `04-my-effect.glsl`, and build again.
 It shows up in the screensaver and in Settings. The number sets the order.
 
 ```glsl

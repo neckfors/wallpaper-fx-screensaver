@@ -51,7 +51,7 @@ The result is `bin\WallpaperFX.scr`. The icon is drawn by `make-icon.ps1`.
 
 The Mac version has the same effects and settings. It needs macOS 11 or newer, on Apple or Intel processors.
 
-**It has not been tried on a real Mac.** It is built and checked automatically on a GitHub Mac: every
+**On the first try on a real Mac, version 1.0 showed a black screen. Version 1.0.1 aims to fix that and is not yet confirmed on a real Mac.** It is built and checked automatically on a GitHub Mac: every
 effect renders, and the screen saver file loads, draws and opens its options window.
 
 1. Download `WallpaperFX-mac.zip` from the [latest release](https://github.com/neckfors/wallpaper-fx-screensaver/releases/latest).

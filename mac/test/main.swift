@@ -36,12 +36,44 @@ let renderer = Renderer(wallpaper: picture, width: width, height: height, effect
 if !renderer.errors.isEmpty { fail(renderer.errors) }
 
 let times = ["rain-pool": 12.3, "tile-wave": 2.7, "black-hole": 9.0]
-for effect in effects {
-    let playlist = Playlist([effect], secondsEach: 45, shuffle: false)
-    renderer.draw(width: width, height: height, playlist: playlist, time: times[effect.id] ?? 5)
+
+func render(_ effect: Effect, at time: Double) -> [UInt8] {
+    renderer.draw(width: width, height: height, playlist: Playlist([effect], secondsEach: 45, shuffle: false), time: time)
     glFinish()
     var pixels = [UInt8](repeating: 0, count: width * height * 4)
     glReadPixels(0, 0, GLsizei(width), GLsizei(height), GLenum(GL_RGBA), GLenum(GL_UNSIGNED_BYTE), &pixels)
+    return pixels
+}
+
+// Average difference (0 to 255) per colour between two rendered frames.
+func difference(_ a: [UInt8], _ b: [UInt8]) -> Double {
+    var sum = 0
+    for i in 0..<a.count where i % 4 != 3 { sum += abs(Int(a[i]) - Int(b[i])) }
+    return Double(sum) / Double(width * height * 3)
+}
+
+// At time 0 the effect is faded out, so the frame must match the picture: right way up, right colours.
+let plain = render(effects[0], at: 0)
+let original = NSBitmapImageRep(data: try! Data(contentsOf: URL(fileURLWithPath: args[2])))!
+var off = 0.0, samples = 0.0
+for y in stride(from: 5, to: height, by: 10) {
+    for x in stride(from: 5, to: width, by: 10) {
+        let want = original.colorAt(x: x * original.pixelsWide / width, y: y * original.pixelsHigh / height)!
+        let i = ((height - 1 - y) * width + x) * 4 // OpenGL returns the bottom row first
+        for (channel, value) in [want.redComponent, want.greenComponent, want.blueComponent].enumerated() {
+            off += abs(Double(plain[i + channel]) - Double(value) * 255)
+            samples += 1
+        }
+    }
+}
+print("rendered plain wallpaper, difference from the picture: \(off / samples)")
+if off / samples > 8 { fail("the wallpaper is not drawn correctly") }
+
+for effect in effects {
+    let pixels = render(effect, at: times[effect.id] ?? 5)
+    let change = difference(pixels, plain)
+    print("rendered \(effect.id), changes the wallpaper by \(change)")
+    if change < 1 { fail("\(effect.id) has no visible effect") }
     let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8,
                                   samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
                                   bytesPerRow: width * 4, bitsPerPixel: 32)!
@@ -52,7 +84,6 @@ for effect in effects {
     }
     let file = URL(fileURLWithPath: args[3]).appendingPathComponent("\(effect.id).png")
     try! bitmap.representation(using: .png, properties: [:])!.write(to: file)
-    print("rendered \(effect.id)")
 }
 
 guard let bundle = Bundle(url: URL(fileURLWithPath: args[4])), bundle.load(),
